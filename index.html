@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الممالك الأربع</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      color: var(--accent);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .winner-banner {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid var(--success);
+      color: #bbf7d0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-weight: bold;
+      text-align: center;
+      display: none;
+    }
+
+    .error-toast {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .kingdoms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kingdom-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kingdom-card.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .kingdom-card.mine {
+      background: #17253b;
+    }
+
+    .kingdom-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kingdom-name {
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+
+    .owner-tag {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .owner-tag.you {
+      color: #86efac;
+      border-color: var(--success);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 0.88rem;
+      background: var(--card-2);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #334155;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: #991b1b;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+      color: var(--info);
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tax-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    .turn-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .logs {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+
+    .log-item {
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #1e293b;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⚔️ الممالك الأربع</h1>
+        <div id="myKingdomInfo" style="font-size: 0.88rem; color: var(--muted);">
+          لم تختر مملكة بعد
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="badge" id="turnBadge">الدور: 1</div>
+        <div class="badge" id="activeKingdomBadge">دور: -</div>
+        <div class="badge" id="actionsLeftBadge">الحركات المتبقية: 0</div>
+      </div>
+    </header>
+
+    <div id="winnerBanner" class="winner-banner"></div>
+    <div id="errorToast" class="error-toast"></div>
+
+    <section class="kingdoms-grid" id="kingdomsGrid"></section>
+
+    <section class="panel">
+      <h2>🎮 قيادة مملكتك</h2>
+      <div class="actions-grid">
+        <button id="btnFarm" onclick="performAction('buildFarm')">
+          🌾 بناء مزرعة (50 ذهب، 30 صناعة)
+        </button>
+        <button id="btnWorkshop" onclick="performAction('buildWorkshop')">
+          ⚒️ بناء ورشة (60 ذهب، 20 صناعة)
+        </button>
+        <button id="btnArmy" onclick="performAction('recruitArmy')">
+          🛡️ تجنيد +15 جندي (55 ذهب، 30 طعام)
+        </button>
+        <button id="btnFestival" onclick="performAction('festival')">
+          🎉 احتفال +12% سعادة (40 ذهب، 25 طعام)
+        </button>
+        <button id="btnAttack" class="btn-danger" onclick="performAction('attackNext')">
+          🗡️ هجوم على المملكة التالية
+        </button>
+      </div>
+
+      <div class="tax-row">
+        <span>💰 نسبة الضرائب:</span>
+        <button id="tax10" onclick="changeTax(10)">10% (سعادة)</button>
+        <button id="tax15" onclick="changeTax(15)">15% (متوازن)</button>
+        <button id="tax25" onclick="changeTax(25)">25% (دخل أعلى)</button>
+      </div>
+
+      <div class="turn-controls">
+        <button id="btnEndTurn" class="btn-primary" onclick="endTurn()">
+          ⏭️ إنهاء الدور
+        </button>
+        <button onclick="resetGame()">🔄 بدء جولة جديدة</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>📜 سجل الأحداث</h2>
+      <div class="logs" id="logsBox"></div>
+    </section>
+  </div>
+
+  <script>
+    const socket = io();
+    let latestState = null;
+    let errorTimer = null;
+
+    function showError(message) {
+      const toast = document.getElementById("errorToast");
+      toast.textContent = message;
+      toast.style.display = "block";
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 3500);
+    }
+
+    function claimKingdom(id) {
+      socket.emit("claimKingdom", id);
+    }
+
+    function performAction(actionType) {
+      socket.emit("performAction", actionType);
+    }
+
+    function changeTax(rate) {
+      socket.emit("changeTax", rate);
+    }
+
+    function endTurn() {
+      socket.emit("endTurn");
+    }
+
+    function resetGame() {
+      socket.emit("resetGame");
+    }
+
+    function render(state) {
+      latestState = state;
+
+      const activeKingdom = state.kingdoms[state.currentKingdomIndex];
+      const myKingdom = state.kingdoms.find((k) => k.playerId === socket.id);
+      const isMyTurn =
+        !state.winner &&
+        activeKingdom &&
+        myKingdom &&
+        activeKingdom.id === myKingdom.id;
+
+      document.getElementById("turnBadge").textContent = `الدور: ${state.turn}`;
+      document.getElementById("activeKingdomBadge").textContent =
+        `دور: ${activeKingdom ? activeKingdom.name : "-"}`;
+      document.getElementById("actionsLeftBadge").textContent =
+        `الحركات المتبقية: ${activeKingdom ? activeKingdom.actionsLeft : 0}`;
+
+      document.getElementById("myKingdomInfo").textContent = myKingdom
+        ? `مملكتك الحالية: ${myKingdom.name}${isMyTurn ? " — دورك الآن!" : ""}`
+        : "لم تختر مملكة بعد — اضغط «تولي القيادة» على أي مملكة متاحة";
+
+      const winnerBanner = document.getElementById("winnerBanner");
+      if (state.winner) {
+        winnerBanner.textContent = `🏆 الفائز باللعبة: ${state.winner}`;
+        winnerBanner.style.display = "block";
+      } else {
+        winnerBanner.style.display = "none";
+      }
+
+      const grid = document.getElementById("kingdomsGrid");
+      grid.innerHTML = "";
+
+      state.kingdoms.forEach((k, index) => {
+        const isCurrent = index === state.currentKingdomIndex && !state.winner;
+        const isMine = k.playerId === socket.id;
+        const isTakenByOther = Boolean(k.playerId && k.playerId !== socket.id);
+
+        const card = document.createElement("div");
+        card.className = `kingdom-card ${isCurrent ? "active-turn" : ""} ${isMine ? "mine" : ""}`;
+
+        let ownerLabel = "متاحة";
+        let ownerClass = "owner-tag";
+        if (isMine) {
+          ownerLabel = "مملكتك";
+          ownerClass = "owner-tag you";
+        } else if (isTakenByOther) {
+          ownerLabel = "قائد آخر";
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="kingdom-top">
+              <span class="kingdom-name">${k.name}${isCurrent ? " ⏳" : ""}</span>
+              <span class="${ownerClass}">${ownerLabel}</span>
+            </div>
+            <div class="stats" style="margin-top: 10px;">
+              <div>🪙 ذهب: <strong>${k.gold}</strong></div>
+              <div>🌾 طعام: <strong>${k.food}</strong></div>
+              <div>⚒️ صناعة: <strong>${k.industry}</strong></div>
+              <div>🛡️ جيش: <strong>${k.army}</strong></div>
+              <div>😊 سعادة: <strong>${k.happiness}%</strong></div>
+              <div>💰 ضرائب: <strong>${k.taxRate}%</strong></div>
+              <div>🏡 مزارع: <strong>${k.farms}</strong></div>
+              <div>🏭 ورش: <strong>${k.workshops}</strong></div>
+            </div>
+          </div>
+          <button
+            class="${isMine ? "" : "btn-primary"}"
+            ${isMine || isTakenByOther ? "disabled" : ""}
+            onclick="claimKingdom(${k.id})"
+          >
+            ${isMine ? "أنت قائد هذه المملكة" : isTakenByOther ? "محجوزة" : "👑 تولي القيادة"}
+          </button>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      const canAct = Boolean(isMyTurn && activeKingdom.actionsLeft > 0);
+      document.getElementById("btnFarm").disabled = !canAct;
+      document.getElementById("btnWorkshop").disabled = !canAct;
+      document.getElementById("btnArmy").disabled = !canAct;
+      document.getElementById("btnFestival").disabled = !canAct;
+      document.getElementById("btnAttack").disabled = !canAct;
+
+      [10, 15, 25].forEach((rate) => {
+        const btn = document.getElementById(`tax${rate}`);
+        btn.disabled = !isMyTurn;
+        btn.className = myKingdom && myKingdom.taxRate === rate ? "btn-primary" : "";
+      });
+
+      document.getElementById("btnEndTurn").disabled = !isMyTurn;
+
+      const logsBox = document.getElementById("logsBox");
+      logsBox.innerHTML = "";
+      state.logs.forEach((entry) => {
+        const div = document.createElement("div");
+        div.className = "log-item";
+        div.textContent = entry;
+        logsBox.appendChild(div);
+      });
+    }
+
+    socket.on("gameState", (state) => {
+      render(state);
+    });
+
+    socket.on("errorMsg", (msg) => {
+      showError(msg);
+      if (latestState) {
+        render(latestState);
+      }
+    });
+  </script>
+</body>
+</html>
