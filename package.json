@@ -1,0 +1,13 @@
+{
+  "name": "four-kingdoms",
+  "version": "1.0.0",
+  "description": "Multiplayer kingdom management game built with Node.js and Socket.io",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
